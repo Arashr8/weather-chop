@@ -5,6 +5,9 @@
   "scripts": {
     "start": "node dist/main.js",
     "build": "tsc -p tsconfig.build.json",
+    "start:test": "node dist/main.js",
+    "test": "jest --passWithNoTests",
+    "test:e2e": "jest --config ./test/jest-e2e.json --passWithNoTests",
     "start:dev": "ts-node-dev --respawn --transpile-only src/main.ts",
     "lint": "eslint ."
   },

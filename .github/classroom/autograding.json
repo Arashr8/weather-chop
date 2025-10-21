@@ -1,0 +1,44 @@
+{
+  "tests": [
+    {
+      "name": "Build succeeds",
+      "setup": "",
+      "run": "npm run build",
+      "input": "",
+      "output": "",
+      "comparison": "included",
+      "timeout": 600000,
+      "points": 20
+    },
+    {
+      "name": "Unit tests pass",
+      "setup": "",
+      "run": "npm run test -- --ci --reporters=default",
+      "input": "",
+      "output": "",
+      "comparison": "included",
+      "timeout": 600000,
+      "points": 40
+    },
+    {
+      "name": "E2E API: health endpoint",
+      "setup": "npm run start:test & sleep 3",
+      "run": "curl -s -o /dev/null -w '%{http_code}' http://localhost:3000/health | grep 200",
+      "input": "",
+      "output": "",
+      "comparison": "included",
+      "timeout": 600000,
+      "points": 25
+    },
+    {
+      "name": "Lint clean",
+      "setup": "",
+      "run": "npm run lint",
+      "input": "",
+      "output": "",
+      "comparison": "included",
+      "timeout": 600000,
+      "points": 15
+    }
+  ]
+}
