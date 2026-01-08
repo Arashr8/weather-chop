@@ -6,6 +6,11 @@ This is the NestJS starter API for the assignment. It wraps the Visual Crossing 
 - Node.js 18+ and npm
 - Visual Crossing API key
 
+## Get an API Key
+1. Create a free account at https://www.visualcrossing.com/weather-api
+2. Sign in and open your Dashboard or Account → API Keys
+3. Copy the key and set it as `VC_API_KEY` in `.env`
+
 ## Setup
 
 From repo root:
