@@ -2,14 +2,7 @@ import { Injectable, Logger, ServiceUnavailableException, BadRequestException } 
 import axios from 'axios';
 import configuration from '../config/configuration';
 import { MemoryCacheService } from '../cache/memory-cache.service';
-
-interface CurrentWeatherResponse {
-  source: 'cache' | 'live';
-  city: string;
-  unitGroup: string;
-  fetchedAt: string;
-  data: any;
-}
+import { WeatherResponseDto } from './dto/weather-response.dto';
 
 @Injectable()
 export class WeatherService {
@@ -24,7 +17,7 @@ export class WeatherService {
     return `weather:${this.unitGroup}:${city.toLowerCase()}`;
   }
 
-  async getCurrentWeather(city: string): Promise<CurrentWeatherResponse> {
+  async getCurrentWeather(city: string): Promise<WeatherResponseDto> {
     if (!this.apiKey) {
       // Candidate may choose to throw instead
       this.logger.warn('VC_API_KEY is missing. Set it in .env');
@@ -36,16 +29,24 @@ export class WeatherService {
     // 1) Try cache
     const cached = this.cache.get(key);
     if (cached) {
+      this.logger.log(`Cache hit for city: ${city}`);
+      const data = JSON.parse(cached);
       return {
-        source: 'cache',
         city,
+        temperature: data.currentConditions.temp,
+        description: data.currentConditions.conditions,
+        humidity: data.currentConditions.humidity,
+        windSpeed: data.currentConditions.windspeed,
+        timestamp: new Date().toISOString(),
         unitGroup: this.unitGroup,
-        fetchedAt: new Date().toISOString(),
-        data: JSON.parse(cached),
+        source: 'cache',
       };
     }
 
-    // 2) Fetch live
+    // 2) Cache miss - fetch from API
+    this.logger.log(`Cache miss for city: ${city}, fetching from Visual Crossing API`);
+
+    // 3) Fetch live
     try {
       const url = `https://weather.visualcrossing.com/VisualCrossingWebServices/rest/services/timeline/${encodeURIComponent(
         city,
@@ -63,17 +64,24 @@ export class WeatherService {
       this.cache.set(key, JSON.stringify(data), this.ttl);
 
       return {
-        source: 'live',
         city,
+        temperature: data.currentConditions.temp,
+        description: data.currentConditions.conditions,
+        humidity: data.currentConditions.humidity,
+        windSpeed: data.currentConditions.windspeed,
+        timestamp: new Date().toISOString(),
         unitGroup: this.unitGroup,
-        fetchedAt: new Date().toISOString(),
-        data,
+        source: 'live',
       };
     } catch (err: any) {
-      // Map common axios errors (candidate can expand this)
+      // Map common axios errors
       const status = err?.response?.status;
       if (status === 404) {
         throw new BadRequestException('City not found');
+      }
+      if (status === 429) {
+        this.logger.warn(`Rate limit exceeded for city: ${city}`);
+        throw new ServiceUnavailableException('Weather provider unavailable');
       }
       this.logger.error(`Weather fetch failed for ${city}: ${err?.message || err}`);
       throw new ServiceUnavailableException('Weather provider unavailable');

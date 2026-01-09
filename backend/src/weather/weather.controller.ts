@@ -1,15 +1,13 @@
-import { Controller, Get, Query, BadRequestException } from '@nestjs/common';
+import { Controller, Get, Query } from '@nestjs/common';
 import { WeatherService } from './weather.service';
+import { GetWeatherQueryDto } from './dto/get-weather-query.dto';
 
 @Controller('weather')
 export class WeatherController {
   constructor(private readonly weatherService: WeatherService) {}
 
   @Get()
-  async getCurrent(@Query('city') city?: string) {
-    if (!city || !city.trim()) {
-      throw new BadRequestException('Missing required query param: city');
-    }
-    return this.weatherService.getCurrentWeather(city.trim());
+  async getCurrent(@Query() query: GetWeatherQueryDto) {
+    return this.weatherService.getCurrentWeather(query.city);
   }
 }
